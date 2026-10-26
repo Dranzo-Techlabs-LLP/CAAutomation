@@ -12,6 +12,7 @@ interface Task {
   priority: string;
   status: string;
   customerId: string;
+  serviceId?: string | null;
   assignedToUserId?: string;
   assignedTeamId?: string;
   dueDate?: string;
@@ -174,6 +175,7 @@ export default function TasksPage() {
   const [filterCustomer, setFilterCustomer] = useState('');
   const [filterUser, setFilterUser] = useState('');
   const [filterPriority, setFilterPriority] = useState('');
+  const [filterService, setFilterService] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('kanban');
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [form, setForm] = useState({ title: '', customerId: '', serviceId: '', priority: 'medium', description: '', assignedToUserId: '', assignedTeamId: '', dueDate: '', staffDueDate: '', reviewDate: '', clientDueDate: '', resolution: '', reviewComments: '', billable: true, billingAmount: '' });
@@ -221,7 +223,7 @@ export default function TasksPage() {
     load();
     api<{ id: string; name: string }[]>('/customers').then(setCustomers).catch(() => {});
     api<{ id: string; name: string }[]>('/users').then(setUsers).catch(() => setUsers([]));
-    api<{ id: string; name: string }[]>('/services-catalog').then(setServices).catch(() => {});
+    api<{ id: string; name: string }[]>('/services-catalog/lookup').then(setServices).catch(() => setServices([]));
     api<{ id: string; name: string }[]>('/teams').then(setTeams).catch(() => setTeams([]));
     api<TaskStatusDef[]>('/task-statuses').then(setStatuses).catch(() => setStatuses([]));
   }, [load]);
@@ -351,6 +353,7 @@ export default function TasksPage() {
     if (filterCustomer && t.customerId !== filterCustomer) return false;
     if (filterUser && t.assignedToUserId !== filterUser) return false;
     if (filterPriority && t.priority !== filterPriority) return false;
+    if (filterService && t.serviceId !== filterService) return false;
     return true;
   });
 
@@ -422,7 +425,7 @@ export default function TasksPage() {
       )}
 
       {/* Filters */}
-      <div className={`grid grid-cols-2 gap-2 ${canSeeAllStaff ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
+      <div className={`grid grid-cols-2 gap-2 ${canSeeAllStaff ? 'sm:grid-cols-3 lg:grid-cols-5' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
         <select className="input-field text-xs" value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="all">All Status ({tasks.length})</option>
           {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')} ({tasks.filter((t) => t.status === s).length})</option>)}
@@ -430,6 +433,10 @@ export default function TasksPage() {
         <select className="input-field text-xs" value={filterCustomer} onChange={(e) => setFilterCustomer(e.target.value)}>
           <option value="">All Clients</option>
           {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <select className="input-field text-xs" value={filterService} onChange={(e) => setFilterService(e.target.value)}>
+          <option value="">All Type of Work</option>
+          {[...services].sort((a, b) => a.name.localeCompare(b.name)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
         {canSeeAllStaff && (
           <select className="input-field text-xs" value={filterUser} onChange={(e) => setFilterUser(e.target.value)}>
