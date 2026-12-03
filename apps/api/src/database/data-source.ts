@@ -5,8 +5,10 @@ import { PasswordResetToken } from '../auth/password-reset-token.entity';
 import { RefreshToken } from '../auth/refresh-token.entity';
 import { Attachment } from '../attachments/attachment.entity';
 import { AuditLog } from '../audit/audit-log.entity';
+import { AutomationRule } from '../automation-rules/automation-rule.entity';
 import { InvoiceLineItem } from '../billing/invoice-line-item.entity';
 import { Invoice } from '../billing/invoice.entity';
+import { PaymentAdvice } from '../billing/payment-advice.entity';
 import { Payment } from '../billing/payment.entity';
 import { Firm } from '../common/entities/firm.entity';
 import { Customer } from '../customers/customer.entity';
@@ -20,7 +22,9 @@ import { TaskRecurrence } from '../recurrences/task-recurrence.entity';
 import { RolePermission } from '../roles/role-permission.entity';
 import { Role } from '../roles/role.entity';
 import { ServiceCatalog } from '../services-catalog/service-catalog.entity';
+import { ServiceSubtaskTemplate } from '../services-catalog/service-subtask-template.entity';
 import { TaskComment } from '../task-comments/task-comment.entity';
+import { TaskStatusEntity } from '../task-statuses/task-status.entity';
 import { Task } from '../tasks/task.entity';
 import { TeamMember } from '../teams/team-member.entity';
 import { Team } from '../teams/team.entity';
@@ -53,6 +57,8 @@ const AppDataSource = new DataSource({
     Customer,
     Enquiry,
     ServiceCatalog,
+    ServiceSubtaskTemplate,
+    TaskStatusEntity,
     Task,
     TaskComment,
     Attachment,
@@ -66,10 +72,12 @@ const AppDataSource = new DataSource({
     Invoice,
     InvoiceLineItem,
     Payment,
+    PaymentAdvice,
     ApiKey,
     Webhook,
     Notification,
     AuditLog,
+    AutomationRule,
   ],
   migrations: [`${__dirname}/migrations/*{.ts,.js}`],
   synchronize: false,
