@@ -14,6 +14,7 @@ interface Service {
   defaultHourlyRate?: string | null;
   recurrenceDefault: string;
   defaultAssigneeStrategy?: string;
+  workCategory?: string | null;
 }
 
 interface SubtaskTemplate {
@@ -29,6 +30,30 @@ interface SubtaskTemplate {
 const RECURRENCES = ['none', 'weekly', 'monthly', 'quarterly', 'yearly', 'custom'];
 const GST_RATES = ['0', '5', '12', '18', '28'];
 const PRIORITIES = ['low', 'medium', 'high', 'urgent'];
+// Lines of work shown on the Work Tracker. Keep in sync with api/src/services-catalog/work-category.ts.
+const WORK_CATEGORIES: { value: string; label: string }[] = [
+  { value: 'statutory_audit', label: 'Statutory Audit' },
+  { value: 'internal_audit', label: 'Internal Audit' },
+  { value: 'project_report', label: 'Project Reports' },
+  { value: 'income_tax', label: 'Income Tax Returns' },
+  { value: 'llp_incorporation', label: 'LLP Incorporation' },
+  { value: 'business_consulting', label: 'Business Consulting' },
+  { value: 'other', label: 'Other Works' },
+];
+const workCategoryLabel = (v?: string | null) => WORK_CATEGORIES.find((c) => c.value === v)?.label ?? 'Other Works';
+
+/**
+ * Blank optional fields must not be sent as '' — the numeric ones are bigint/decimal
+ * columns, and '' fails validation on create and is rejected by MySQL on update.
+ * `empty` is undefined for create (omit the field) and null for update (clear it).
+ */
+function payload<F extends Record<string, string>>(form: F, empty: null | undefined) {
+  const out: Record<string, string | null | undefined> = { ...form };
+  for (const key of ['defaultBillingAmount', 'defaultHourlyRate', 'defaultGstRate', 'workCategory']) {
+    if (out[key] === '') out[key] = empty;
+  }
+  return out;
+}
 
 export default function ServicesPage() {
   const { hasPermission } = useAuth();
@@ -36,7 +61,7 @@ export default function ServicesPage() {
   const [services, setServices] = useState<Service[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editingService, setEditingService] = useState<Service | null>(null);
-  const [form, setForm] = useState({ code: '', name: '', description: '', hsnSac: '', defaultGstRate: '18', defaultBillingAmount: '', defaultHourlyRate: '', recurrenceDefault: 'none' });
+  const [form, setForm] = useState({ code: '', name: '', description: '', hsnSac: '', defaultGstRate: '18', defaultBillingAmount: '', defaultHourlyRate: '', recurrenceDefault: 'none', workCategory: '' });
   const [error, setError] = useState('');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
@@ -132,7 +157,7 @@ export default function ServicesPage() {
   };
 
   const resetForm = () => {
-    setForm({ code: '', name: '', description: '', hsnSac: '', defaultGstRate: '18', defaultBillingAmount: '', defaultHourlyRate: '', recurrenceDefault: 'none' });
+    setForm({ code: '', name: '', description: '', hsnSac: '', defaultGstRate: '18', defaultBillingAmount: '', defaultHourlyRate: '', recurrenceDefault: 'none', workCategory: '' });
     setShowForm(false);
     setEditingService(null);
     setError('');
@@ -142,7 +167,7 @@ export default function ServicesPage() {
     e.preventDefault();
     setError('');
     try {
-      await api('/services-catalog', { method: 'POST', body: JSON.stringify(form) });
+      await api('/services-catalog', { method: 'POST', body: JSON.stringify(payload(form, undefined)) });
       resetForm();
       load();
     } catch (err: unknown) {
@@ -161,6 +186,7 @@ export default function ServicesPage() {
       defaultBillingAmount: s.defaultBillingAmount || '',
       defaultHourlyRate: s.defaultHourlyRate || '',
       recurrenceDefault: s.recurrenceDefault,
+      workCategory: s.workCategory || '',
     });
     setShowForm(false);
     setError('');
@@ -171,7 +197,7 @@ export default function ServicesPage() {
     if (!editingService) return;
     setError('');
     try {
-      await api(`/services-catalog/${editingService.id}`, { method: 'PATCH', body: JSON.stringify(form) });
+      await api(`/services-catalog/${editingService.id}`, { method: 'PATCH', body: JSON.stringify(payload(form, null)) });
       resetForm();
       load();
     } catch (err: unknown) {
@@ -213,6 +239,14 @@ export default function ServicesPage() {
             <div>
               <label className="field-label">Name *</label>
               <input className="input-field" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required placeholder="GST Returns Filing" />
+            </div>
+            <div>
+              <label className="field-label" htmlFor="svc-work-category">Line of Work</label>
+              <select id="svc-work-category" className="input-field" value={form.workCategory} onChange={(e) => setForm({ ...form, workCategory: e.target.value })}>
+                <option value="">Not set (Other Works)</option>
+                {WORK_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </select>
+              <p className="mt-0.5 text-[10.5px] text-muted-foreground">Groups this service's works on the Work Tracker.</p>
             </div>
             <div>
               <label className="field-label">HSN / SAC</label>
@@ -280,6 +314,7 @@ export default function ServicesPage() {
             <tr>
               <th className="py-2">Code</th>
               <th>Name</th>
+              <th>Line of Work</th>
               <th>HSN/SAC</th>
               <th>GST %</th>
               <th>Recurrence</th>
@@ -296,6 +331,7 @@ export default function ServicesPage() {
                   <div className="text-sm font-medium">{s.name}</div>
                   {s.description && <div className="truncate text-[11px] text-muted-foreground max-w-[280px]" title={s.description}>{s.description}</div>}
                 </td>
+                <td className="text-xs">{workCategoryLabel(s.workCategory)}</td>
                 <td className="font-mono text-xs">{s.hsnSac || '-'}</td>
                 <td className="text-xs">{s.defaultGstRate ? `${s.defaultGstRate}%` : '-'}</td>
                 <td className="text-xs">{s.recurrenceDefault}</td>

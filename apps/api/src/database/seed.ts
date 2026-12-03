@@ -7,6 +7,7 @@ import { Permission } from '../permissions/permission.entity';
 import { RolePermission } from '../roles/role-permission.entity';
 import { Role } from '../roles/role.entity';
 import { RecurrenceDefault, ServiceCatalog } from '../services-catalog/service-catalog.entity';
+import { WorkCategory } from '../services-catalog/work-category';
 import { Enquiry, EnquiryStatus } from '../enquiries/enquiry.entity';
 import { AssignmentStrategy, RecurrencePatternType, TaskRecurrence } from '../recurrences/task-recurrence.entity';
 import { Task, TaskGeneratedBy, TaskPriority, TaskStatus } from '../tasks/task.entity';
@@ -220,16 +221,25 @@ async function seed() {
     ]);
   }
 
-  const services = [
-    ['GSTR1', 'GSTR-1 Filing', RecurrenceDefault.Monthly],
-    ['GSTR3B', 'GSTR-3B Filing', RecurrenceDefault.Monthly],
-    ['ITR', 'Income Tax Return', RecurrenceDefault.Yearly],
-    ['ROC_AOC4', 'ROC AOC-4 Filing', RecurrenceDefault.Yearly],
-    ['TDS_Q', 'TDS Quarterly Return', RecurrenceDefault.Quarterly],
-  ] as const;
+  const services: Array<[string, string, RecurrenceDefault, WorkCategory | null]> = [
+    ['GSTR1', 'GSTR-1 Filing', RecurrenceDefault.Monthly, null],
+    ['GSTR3B', 'GSTR-3B Filing', RecurrenceDefault.Monthly, null],
+    ['ITR', 'Income Tax Return', RecurrenceDefault.Yearly, 'income_tax'],
+    ['ROC_AOC4', 'ROC AOC-4 Filing', RecurrenceDefault.Yearly, null],
+    ['TDS_Q', 'TDS Quarterly Return', RecurrenceDefault.Quarterly, null],
+    ['STAT_AUDIT', 'Statutory Audit', RecurrenceDefault.Yearly, 'statutory_audit'],
+    ['INT_AUDIT', 'Internal Audit', RecurrenceDefault.Quarterly, 'internal_audit'],
+    ['PROJ_REPORT', 'Project Report (CMA / DPR)', RecurrenceDefault.None, 'project_report'],
+    ['LLP_INC', 'LLP Incorporation', RecurrenceDefault.None, 'llp_incorporation'],
+    ['BIZ_CONSULT', 'Business Consulting', RecurrenceDefault.None, 'business_consulting'],
+  ];
 
-  for (const [code, name, recurrenceDefault] of services) {
+  for (const [code, name, recurrenceDefault, workCategory] of services) {
     const existing = await serviceRepository.findOne({ where: { firmId: firm.id, code } });
+    if (existing && workCategory && !existing.workCategory) {
+      existing.workCategory = workCategory;
+      await serviceRepository.save(existing);
+    }
     if (!existing) {
       await serviceRepository.save(
         serviceRepository.create({
@@ -241,6 +251,7 @@ async function seed() {
           defaultAssigneeStrategy: 'team_least_loaded',
           defaultBillingAmount: '500000',
           recurrenceDefault,
+          workCategory,
         }),
       );
     }

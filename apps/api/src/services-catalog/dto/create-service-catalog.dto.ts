@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsNumberString, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsEnum, IsIn, IsNumberString, IsOptional, IsString, IsUUID } from 'class-validator';
 import { RecurrenceDefault } from '../service-catalog.entity';
+import { WORK_CATEGORIES, WorkCategory } from '../work-category';
 
 export class CreateServiceCatalogDto {
   @ApiProperty()
@@ -55,4 +56,9 @@ export class CreateServiceCatalogDto {
   @IsOptional()
   @IsNumberString()
   defaultHourlyRate?: string;
+
+  @ApiPropertyOptional({ enum: WORK_CATEGORIES, description: 'Line of work this service belongs to (groups the Work Tracker)' })
+  @IsOptional()
+  @IsIn(WORK_CATEGORIES)
+  workCategory?: WorkCategory;
 }

@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
-  BarChart3, Bell, BookOpen, CalendarDays, ClipboardList,
+  BarChart3, Bell, BookOpen, Briefcase, CalendarDays, ClipboardList,
   FileText, Inbox, KeyRound, LineChart, LogOut, Menu, Moon, Receipt, Repeat, Settings, Shield, ShieldCheck, Sun, Users, UsersRound, Workflow, X,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -13,6 +13,7 @@ import { useUiStore } from './lib/ui-store';
 import TaskDetailModal from './components/TaskDetailModal';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
+import WorkTrackerPage from './pages/WorkTrackerPage';
 import CustomersPage from './pages/CustomersPage';
 import TasksPage from './pages/TasksPage';
 import EnquiriesPage from './pages/EnquiriesPage';
@@ -44,6 +45,7 @@ interface NavEntry {
 
 const NAV: NavEntry[] = [
   { path: '/', label: 'Dashboard', icon: <BarChart3 />, section: 'main' },
+  { path: '/work-tracker', label: 'Work Tracker', icon: <Briefcase />, permission: 'task.view', section: 'main' },
   { path: '/tasks', label: 'Tasks', icon: <ClipboardList />, section: 'main' },
   { path: '/customers', label: 'Customers', icon: <Users />, permission: 'customer.view', section: 'main' },
   { path: '/enquiries', label: 'Enquiries', icon: <Inbox />, permission: 'enquiry.view', section: 'main' },
@@ -227,6 +229,7 @@ function AppShell() {
         </header>
         <Routes>
           <Route path="/" element={<DashboardPage />} />
+          <Route path="/work-tracker" element={<WorkTrackerPage />} />
           <Route path="/tasks" element={<TasksPage />} />
           <Route path="/customers" element={<CustomersPage />} />
           <Route path="/enquiries" element={<EnquiriesPage />} />

@@ -45,4 +45,8 @@ export class ServiceCatalog extends TenantAuditColumns {
 
   @Column({ name: 'default_hourly_rate', type: 'bigint', nullable: true })
   defaultHourlyRate?: string | null; // paise per hour, used for revenue calc on time logs
+
+  // One of WORK_CATEGORIES (see work-category.ts); null means "other".
+  @Column({ name: 'work_category', type: 'varchar', length: 40, nullable: true })
+  workCategory?: string | null;
 }
